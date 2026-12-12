@@ -65,7 +65,7 @@ jobs:
           printf '\nallprojects {\n  repositories {\n    mavenLocal()\n  }\n}\n' >> android/build.gradle
           # RN 0.88.2 pins Kotlin 2.2.0; the opencode AAR is compiled with 2.4.21.
           # Keep AGP at RN's tested 9.2.1 and upgrade only Kotlin for metadata compatibility.
-          echo "android.kotlinVersion=2.4.21" >> android/gradle.properties
+          printf '\nandroid.kotlinVersion=2.4.21\n' >> android/gradle.properties
           perl -0pi -e 's/^dependencies \{/dependencies {\n    implementation("ai.opencode:core:1.0.0")/m' android/app/build.gradle
           echo "=== dependency check ==="
           grep -n "ai.opencode:core" android/app/build.gradle
