@@ -139,7 +139,9 @@ jobs:
             adb shell am start -W -n com.expocode.host/ai.opencode.app.MainActivity
             sleep 8
             # Fresh one-time pairing code, then pair through the app's deep link.
-            PAIR_CODE=$(curl -sS -u "opencode:$OC_PASS" -X POST "$OC_URL/api/pair" | python3 -c 'import sys,json; print(json.load(sys.stdin)["code"])')
+            PAIR_JSON=$(curl -sS -u "opencode:${{ secrets.OC_PASS }}" -X POST "${{ secrets.OC_URL }}/api/pair")
+            echo "pair response: $PAIR_JSON"
+            PAIR_CODE=$(printf '%s' "$PAIR_JSON" | python3 -c 'import sys,json; print(json.load(sys.stdin).get("code",""))')
             echo "pairing code: $PAIR_CODE"
             adb shell "am start -a android.intent.action.VIEW -d 'opencode://pair?code=$PAIR_CODE&url=https%3A%2F%2Foc.servers.opensourceapp.site'"
             sleep 12
