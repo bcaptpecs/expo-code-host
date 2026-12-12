@@ -2,11 +2,6 @@ name: Build Expo Code Host APK
 
 on:
   workflow_dispatch:
-    inputs:
-      proof:
-        description: "Run the emulator screenshot proof (x86_64, slower)"
-        type: boolean
-        default: false
   push:
     branches:
       - main
@@ -23,9 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      # The phone is ARM; the emulator is x86_64. Building one ABI instead of four
-      # cuts native compile time and APK size by roughly 3/4.
-      TARGET_ABI: ${{ inputs.proof && 'x86_64' || 'arm64-v8a' }}
+      # Build just the two ABIs we actually use: the phone (arm64) and the emulator
+      # (x86_64). Two of four cuts native compile time and APK size roughly in half.
+      TARGET_ABI: "arm64-v8a,x86_64"
     steps:
       - name: Checkout host
         uses: actions/checkout@v4
@@ -108,6 +103,10 @@ jobs:
         run: |
           mkdir -p android/app/src/main/java/com/expocode/host
           cp native/PreviewActivity.kt android/app/src/main/java/com/expocode/host/PreviewActivity.kt
+          # Prebuild generates a random debug keystore on every runner, which makes each
+          # APK a different signing identity and blocks in-place updates on the phone.
+          # Commit a stable debug key so new builds install over the old ones.
+          cp native/debug.keystore android/app/debug.keystore
           python3 native/patch_manifest.py
 
       - name: Set up Gradle
@@ -127,15 +126,13 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ExpoCodeHost-apk-${{ env.TARGET_ABI }}
+          name: ExpoCodeHost-apk
           path: out/ExpoCodeHost.apk
           if-no-files-found: error
           retention-days: 14
 
-      # Push builds are the installable ones: publish them to a stable release so the
-      # phone can install with one tap. Proof builds are x86_64 and must not overwrite it.
+      # Publish to a stable release so the phone can install with one tap.
       - name: Publish installable APK to the release
-        if: inputs.proof != true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -146,7 +143,6 @@ jobs:
           echo "https://github.com/$GITHUB_REPOSITORY/releases/download/host-proof/ExpoCodeHost.apk"
 
       - name: Enable KVM for the emulator
-        if: inputs.proof == true
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -154,7 +150,6 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Run the host on an emulator and screenshot it
-        if: inputs.proof == true
         uses: reactivecircus/android-emulator-runner@v2
         env:
           OC_URL: ${{ secrets.OC_URL }}
@@ -172,7 +167,7 @@ jobs:
             bash .github/scripts/emulator-proof.sh || true
 
       - name: Upload emulator screenshot and logcat
-        if: always() && inputs.proof == true
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ExpoCodeHost-emulator-proof
