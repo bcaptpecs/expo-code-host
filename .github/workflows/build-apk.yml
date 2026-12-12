@@ -88,18 +88,15 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build release APK (debug keystore, JS embedded)
+      - name: Build debug APK (development client)
         working-directory: android
         run: |
-          ./gradlew :app:assembleRelease \
-            -Pandroid.enableMinifyInReleaseBuilds=false \
-            -x lintVitalRelease \
-            --stacktrace
+          ./gradlew :app:assembleDebug --stacktrace
 
       - name: Collect APK
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/release/app-release.apk out/ExpoCodeHost.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/ExpoCodeHost.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -136,18 +133,13 @@ jobs:
             adb shell input tap 540 1290 || true
             adb shell input keyevent 4 || true
             adb install -r out/ExpoCodeHost.apk
-            adb shell am start -W -n com.expocode.host/ai.opencode.app.MainActivity
-            sleep 8
-            # Fresh one-time pairing code, then pair through the app's deep link.
-            PAIR_JSON=$(curl -sS -u "opencode:${{ secrets.OC_PASS }}" -X POST "${{ secrets.OC_URL }}/api/pair")
-            echo "pair response: $PAIR_JSON"
-            PAIR_CODE=$(printf '%s' "$PAIR_JSON" | python3 -c 'import sys,json; print(json.load(sys.stdin).get("code",""))')
-            echo "pairing code: $PAIR_CODE"
-            adb shell "am start -a android.intent.action.VIEW -d 'opencode://pair?code=$PAIR_CODE&url=https%3A%2F%2Foc.servers.opensourceapp.site'"
-            sleep 12
-            # Open the existing "Greeting" session so the session header (and the preview button) is visible.
-            adb shell "am start -a android.intent.action.VIEW -d 'opencode://session/ses_d97601307ffeAK7tN7qLL0yeUl'"
-            sleep 12
+            # Start the project's Metro on the runner; the emulator reaches it at 10.0.2.2.
+            (cd "$GITHUB_WORKSPACE" && CI=1 npx expo start --port 8081 > /tmp/metro.log 2>&1 &)
+            for i in $(seq 1 60); do curl -sf http://localhost:8081/status >/dev/null && break; sleep 2; done
+            curl -s http://localhost:8081/status || true
+            # Official expo-dev-client deep link: load the Metro project in the dev launcher.
+            adb shell "am start -a android.intent.action.VIEW -d 'exp+expocode://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8081'"
+            sleep 25
             focus=$(adb shell dumpsys window | grep -iE 'mCurrentFocus|mFocusedApp' | head -2)
             echo "focus: $focus"
             case "$focus" in *"Not Responding"*|*"Application Error"*|*"ANR"*|*"isn't responding"*) adb shell input keyevent 4 || true; sleep 2 ;; esac
