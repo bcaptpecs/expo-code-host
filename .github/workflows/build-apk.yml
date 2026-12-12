@@ -99,14 +99,10 @@ jobs:
             adb install -r out/ExpoCodeHost.apk
             adb shell am start -W -n com.expocode.host/.MainActivity
             sleep 15
-            # If a system dialog is still on top, dismiss it without leaving the app.
-            focus=$(adb shell dumpsys window windows | grep -E 'mCurrentFocus' | head -1)
+            # The emulator runner runs the script line by line, so avoid multi-line if/fi.
+            focus=$(adb shell dumpsys window | grep -iE 'mCurrentFocus|mFocusedApp' | head -2)
             echo "focus: $focus"
-            if echo "$focus" | grep -qiE 'Not Responding|Application Error|ANR'; then
-              adb shell input tap 540 1290 || true
-              adb shell input keyevent 4 || true
-              sleep 2
-            fi
+            case "$focus" in *"Not Responding"*|*"Application Error"*|*"ANR"*|*"isn't responding"*) adb shell input keyevent 4 || true; sleep 2 ;; esac
             adb exec-out screencap -p > out/host-screenshot.png
             adb logcat -d -v time > out/logcat.txt
             echo "--- app pid ---"
