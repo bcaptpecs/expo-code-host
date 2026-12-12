@@ -69,8 +69,12 @@ jobs:
           # opencode's Compose 1.13 AAR needs compileSdk 37.1 and minSdk 33.
           perl -0pi -e 's/compileSdk rootProject\.ext\.compileSdkVersion/compileSdk { version = release(37) { minorApiLevel = 1 } }/' android/app/build.gradle
           perl -0pi -e 's/minSdkVersion rootProject\.ext\.minSdkVersion/minSdkVersion 33/' android/app/build.gradle
-          perl -0pi -e 's/^dependencies \{/dependencies {\n    implementation("ai.opencode:core:1.0.0")\n    implementation("ai.opencode:server:1.0.0")\n    implementation("ai.opencode:session:1.0.0")\n    implementation("ai.opencode:transcript:1.0.0")\n    implementation("ai.opencode:composer:1.0.0")\n    implementation("ai.opencode:drawer:1.0.0")\n    implementation("ai.opencode:settings:1.0.0")\n    implementation("ai.opencode:voice:1.0.0")\n    implementation("ai.opencode:media:1.0.0")\n    implementation("ai.opencode:system:1.0.0")\n    implementation("ai.opencode:devtools:1.0.0")/m' android/app/build.gradle
+          perl -0pi -e 's/^dependencies \{/dependencies {\n    implementation("ai.opencode:core:1.0.0")\n    implementation("ai.opencode:server:1.0.0")\n    implementation("ai.opencode:session:1.0.0")\n    implementation("ai.opencode:transcript:1.0.0")\n    implementation("ai.opencode:composer:1.0.0")\n    implementation("ai.opencode:drawer:1.0.0")\n    implementation("ai.opencode:settings:1.0.0")\n    implementation("ai.opencode:voice:1.0.0")\n    implementation("ai.opencode:media:1.0.0")\n    implementation("ai.opencode:system:1.0.0")\n    implementation("ai.opencode:devtools:1.0.0")\n    implementation("ai.opencode:app:1.0.0")/m' android/app/build.gradle
           grep -n "ai.opencode:\|compileSdk\|minSdkVersion" android/app/build.gradle | head -12
+          # The chat MainActivity requires the process Application to be an OpenCodeApplication.
+          perl -0pi -e 's/import android\.app\.Application/import ai.opencode.app.OpenCodeApplication/' android/app/src/main/java/com/expocode/host/MainApplication.kt
+          perl -0pi -e 's/class MainApplication : Application\(\), ReactApplication/class MainApplication : OpenCodeApplication(), ReactApplication/' android/app/src/main/java/com/expocode/host/MainApplication.kt
+          grep -n "OpenCodeApplication" android/app/src/main/java/com/expocode/host/MainApplication.kt
           echo "=== dependency check ==="
           grep -n "ai.opencode:core" android/app/build.gradle
           grep -n "android.kotlinVersion" android/gradle.properties
@@ -123,7 +127,7 @@ jobs:
             adb shell input tap 540 1290 || true
             adb shell input keyevent 4 || true
             adb install -r out/ExpoCodeHost.apk
-            adb shell am start -W -n com.expocode.host/.MainActivity
+            adb shell am start -W -n com.expocode.host/ai.opencode.app.MainActivity
             sleep 15
             focus=$(adb shell dumpsys window | grep -iE 'mCurrentFocus|mFocusedApp' | head -2)
             echo "focus: $focus"
