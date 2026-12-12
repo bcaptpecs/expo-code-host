@@ -137,9 +137,11 @@ jobs:
             (cd "$GITHUB_WORKSPACE" && CI=1 npx expo start --port 8081 > /tmp/metro.log 2>&1 &)
             for i in $(seq 1 60); do curl -sf http://localhost:8081/status >/dev/null && break; sleep 2; done
             curl -s http://localhost:8081/status || true
-            # Official expo-dev-client deep link: load the Metro project in the dev launcher.
-            adb shell "am start -a android.intent.action.VIEW -d 'exp+expocode://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8081'"
-            sleep 25
+            # Official expo-dev-client deep link. The app scheme is `expocode`, so the
+            # launcher command must use `expocode://expo-development-client/...`.
+            adb shell "am start -a android.intent.action.VIEW -d 'expocode://expo-development-client/?url=http%3A%2F%2F10.0.2.2%3A8081'" \
+              || adb shell "am start -n com.expocode.host/expo.modules.devlauncher.launcher.DevLauncherActivity"
+            sleep 45
             focus=$(adb shell dumpsys window | grep -iE 'mCurrentFocus|mFocusedApp' | head -2)
             echo "focus: $focus"
             case "$focus" in *"Not Responding"*|*"Application Error"*|*"ANR"*|*"isn't responding"*) adb shell input keyevent 4 || true; sleep 2 ;; esac
