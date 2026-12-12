@@ -92,11 +92,21 @@ jobs:
             -gpu swiftshader_indirect -camera-back none -camera-front none
           script: |
             set +e
-            sleep 15
+            # Let the launcher finish its cold boot, then dismiss any ANR dialog.
+            sleep 30
+            adb shell input tap 540 1290 || true
             adb shell input keyevent 4 || true
             adb install -r out/ExpoCodeHost.apk
             adb shell am start -W -n com.expocode.host/.MainActivity
             sleep 15
+            # If a system dialog is still on top, dismiss it without leaving the app.
+            focus=$(adb shell dumpsys window windows | grep -E 'mCurrentFocus' | head -1)
+            echo "focus: $focus"
+            if echo "$focus" | grep -qiE 'Not Responding|Application Error|ANR'; then
+              adb shell input tap 540 1290 || true
+              adb shell input keyevent 4 || true
+              sleep 2
+            fi
             adb exec-out screencap -p > out/host-screenshot.png
             adb logcat -d -v time > out/logcat.txt
             echo "--- app pid ---"
