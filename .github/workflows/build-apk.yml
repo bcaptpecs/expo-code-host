@@ -146,6 +146,31 @@ jobs:
           gh release upload host-proof out/ExpoCodeHost.apk -R "$GITHUB_REPOSITORY" --clobber
           echo "https://github.com/$GITHUB_REPOSITORY/releases/download/host-proof/ExpoCodeHost.apk"
 
+  # Split from the build so a flaky/removed runner only costs this job: the APK
+  # artifact and the release upload survive, and the emulator job can be rerun
+  # with `gh run rerun --failed` without rebuilding.
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout host
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install JS dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ExpoCodeHost-apk
+          path: out
+
       - name: Enable KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
