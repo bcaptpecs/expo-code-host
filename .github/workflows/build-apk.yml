@@ -141,10 +141,10 @@ jobs:
             # Fresh one-time pairing code, then pair through the app's deep link.
             PAIR_CODE=$(curl -sS -u "opencode:$OC_PASS" -X POST "$OC_URL/api/pair" | python3 -c 'import sys,json; print(json.load(sys.stdin)["code"])')
             echo "pairing code: $PAIR_CODE"
-            adb shell am start -a android.intent.action.VIEW -d "opencode://pair?code=$PAIR_CODE&url=https%3A%2F%2Foc.servers.opensourceapp.site"
+            adb shell "am start -a android.intent.action.VIEW -d 'opencode://pair?code=$PAIR_CODE&url=https%3A%2F%2Foc.servers.opensourceapp.site'"
             sleep 12
             # Open the existing "Greeting" session so the session header (and the preview button) is visible.
-            adb shell am start -a android.intent.action.VIEW -d "opencode://session/ses_d97601307ffeAK7tN7qLL0yeUl"
+            adb shell "am start -a android.intent.action.VIEW -d 'opencode://session/ses_d97601307ffeAK7tN7qLL0yeUl'"
             sleep 12
             focus=$(adb shell dumpsys window | grep -iE 'mCurrentFocus|mFocusedApp' | head -2)
             echo "focus: $focus"
