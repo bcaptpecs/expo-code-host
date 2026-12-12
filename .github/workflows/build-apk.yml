@@ -118,6 +118,9 @@ jobs:
 
       - name: Run the host on an emulator and screenshot it
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          OC_URL: ${{ secrets.OC_URL }}
+          OC_PASS: ${{ secrets.OC_PASS }}
         with:
           api-level: 33
           target: google_apis
@@ -133,8 +136,16 @@ jobs:
             adb shell input tap 540 1290 || true
             adb shell input keyevent 4 || true
             adb install -r out/ExpoCodeHost.apk
-            adb shell am start -W -n com.expocode.host/.PreviewActivity
-            sleep 15
+            adb shell am start -W -n com.expocode.host/ai.opencode.app.MainActivity
+            sleep 8
+            # Fresh one-time pairing code, then pair through the app's deep link.
+            PAIR_CODE=$(curl -sS -u "opencode:$OC_PASS" -X POST "$OC_URL/api/pair" | python3 -c 'import sys,json; print(json.load(sys.stdin)["code"])')
+            echo "pairing code: $PAIR_CODE"
+            adb shell am start -a android.intent.action.VIEW -d "opencode://pair?code=$PAIR_CODE&url=https%3A%2F%2Foc.servers.opensourceapp.site"
+            sleep 12
+            # Open the existing "Greeting" session so the session header (and the preview button) is visible.
+            adb shell am start -a android.intent.action.VIEW -d "opencode://session/ses_d97601307ffeAK7tN7qLL0yeUl"
+            sleep 12
             focus=$(adb shell dumpsys window | grep -iE 'mCurrentFocus|mFocusedApp' | head -2)
             echo "focus: $focus"
             case "$focus" in *"Not Responding"*|*"Application Error"*|*"ANR"*|*"isn't responding"*) adb shell input keyevent 4 || true; sleep 2 ;; esac
