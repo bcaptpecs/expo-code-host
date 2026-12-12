@@ -92,7 +92,6 @@ jobs:
         working-directory: android
         run: |
           ./gradlew :app:assembleRelease \
-            -PreactNativeArchitectures=x86_64 \
             -Pandroid.enableMinifyInReleaseBuilds=false \
             -x lintVitalRelease \
             --stacktrace
