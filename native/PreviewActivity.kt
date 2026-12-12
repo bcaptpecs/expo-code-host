@@ -1,0 +1,61 @@
+package com.expocode.host
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import com.facebook.react.ReactApplication
+import com.facebook.react.ReactDelegate
+import com.facebook.react.modules.core.DefaultHardwareBackBtnHandler
+
+/**
+ * PoC: the React Native preview surface inside the Expo host. It reuses the host's
+ * Expo-configured ReactHost. The next step is to point it at the generated app's bundle
+ * (Metro / expo-updates) instead of the host's own `main` bundle.
+ */
+class PreviewActivity : ComponentActivity(), DefaultHardwareBackBtnHandler {
+    private var delegate: ReactDelegate? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val host = (application as? ReactApplication)?.reactHost
+        if (host == null) {
+            finish()
+            return
+        }
+
+        val d = ReactDelegate(this, host, "main", null)
+        delegate = d
+        d.loadApp()
+
+        val root = d.reactRootView
+        if (root != null) {
+            setContentView(root)
+        } else {
+            finish()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        delegate?.onHostResume()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        delegate?.onHostPause()
+    }
+
+    override fun onDestroy() {
+        try {
+            delegate?.onHostDestroy()
+        } catch (_: Throwable) {
+            // ignore: the host may already be torn down
+        }
+        delegate = null
+        super.onDestroy()
+    }
+
+    override fun invokeDefaultOnBackPressed() {
+        finish()
+    }
+}

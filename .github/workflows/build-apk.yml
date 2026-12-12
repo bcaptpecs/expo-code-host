@@ -79,6 +79,12 @@ jobs:
           grep -n "ai.opencode:core" android/app/build.gradle
           grep -n "android.kotlinVersion" android/gradle.properties
 
+      - name: Add the RN preview activity
+        run: |
+          mkdir -p android/app/src/main/java/com/expocode/host
+          cp native/PreviewActivity.kt android/app/src/main/java/com/expocode/host/PreviewActivity.kt
+          python3 native/patch_manifest.py
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -128,7 +134,7 @@ jobs:
             adb shell input tap 540 1290 || true
             adb shell input keyevent 4 || true
             adb install -r out/ExpoCodeHost.apk
-            adb shell am start -W -n com.expocode.host/ai.opencode.app.MainActivity
+            adb shell am start -W -n com.expocode.host/.PreviewActivity
             sleep 15
             focus=$(adb shell dumpsys window | grep -iE 'mCurrentFocus|mFocusedApp' | head -2)
             echo "focus: $focus"
