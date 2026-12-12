@@ -1,9 +1,10 @@
 """Point expo-dev-launcher at the Expo React activity used for previews.
 
-The dev launcher normally resolves the host's launcher activity, which is the chat
-activity here. The chat is not a ReactActivity, so the loaded Metro project could not
-render. Setting its launcher class explicitly (debug only, via reflection so release
-builds still compile) makes it start `com.expocode.host.MainActivity` instead.
+The dev launcher resolves the host's launcher activity, which is now the chat
+activity. The chat is not a ReactActivity, so the loaded Metro project could not
+render. We set the dev launcher's launcher class field directly instead of calling
+`initialize` again (a second call replaces the controller singleton and breaks the
+in-flight load). Reflection keeps release builds compiling; they simply skip it.
 """
 
 from pathlib import Path
@@ -14,24 +15,26 @@ s = p.read_text()
 marker = "ApplicationLifecycleDispatcher.onApplicationCreate(this)"
 snippet = """
     // expo-dev-launcher is a debug-only dependency; reflection keeps release builds
-    // compiling. It must launch the React activity, not the chat activity.
+    // compiling. Point it at the React activity instead of the chat activity.
     runCatching {
       val controller = Class.forName("expo.modules.devlauncher.DevLauncherController")
-      controller
-        .getMethod(
-          "initialize",
-          android.content.Context::class.java,
-          ReactHost::class.java,
-          Class::class.java,
-        )
-        .invoke(null, this, reactHost, Class.forName("com.expocode.host.MainActivity"))
+      val target = Class.forName("com.expocode.host.MainActivity")
+      val field = runCatching { controller.getDeclaredField("sLauncherClass") }
+        .getOrElse {
+          Class.forName("expo.modules.devlauncher.DevLauncherController\\$Companion")
+            .getDeclaredField("sLauncherClass")
+        }
+      field.isAccessible = true
+      field.set(null, target)
+    }.onFailure {
+      android.util.Log.w("ExpoCode", "Could not point dev launcher at the preview activity", it)
     }
 """
 
-if "DevLauncherController" not in s:
+if "sLauncherClass" not in s:
     if marker not in s:
         raise SystemExit("MainApplication.onCreate marker not found")
     s = s.replace(marker, marker + snippet, 1)
     p.write_text(s)
 
-print("dev launcher wired:", "DevLauncherController" in p.read_text())
+print("dev launcher wired:", "sLauncherClass" in p.read_text())
