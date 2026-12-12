@@ -95,6 +95,7 @@ jobs:
           perl -0pi -e 's/import android\.app\.Application/import ai.opencode.app.OpenCodeApplication/' android/app/src/main/java/com/expocode/host/MainApplication.kt
           perl -0pi -e 's/class MainApplication : Application\(\), ReactApplication/class MainApplication : OpenCodeApplication(), ReactApplication/' android/app/src/main/java/com/expocode/host/MainApplication.kt
           grep -n "OpenCodeApplication" android/app/src/main/java/com/expocode/host/MainApplication.kt
+          python3 native/patch_application.py
           echo "=== dependency check ==="
           grep -n "ai.opencode:core" android/app/build.gradle
           grep -n "android.kotlinVersion" android/gradle.properties
@@ -174,6 +175,8 @@ jobs:
           path: |
             out/host-screenshot.png
             out/host-launcher.png
+            out/host-back1.png
+            out/host-back2.png
             out/logcat.txt
           if-no-files-found: warn
           retention-days: 30

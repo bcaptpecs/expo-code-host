@@ -86,6 +86,21 @@ done
 
 adb exec-out screencap -p > out/host-screenshot.png
 
+# Exercise the back stack: preview -> (launcher) -> chat, and make sure the chat
+# task survives the dev launcher's FLAG_ACTIVITY_CLEAR_TASK.
+echo "--- tasks after load ---"
+adb shell dumpsys activity activities | grep -E "Task\{|Hist #" | head -30
+adb shell input keyevent 4
+sleep 3
+echo "--- after back 1 ---"
+adb shell dumpsys activity activities | grep -E "Task\{|Hist #" | head -30
+adb exec-out screencap -p > out/host-back1.png
+adb shell input keyevent 4
+sleep 3
+echo "--- after back 2 ---"
+adb shell dumpsys activity activities | grep -E "Task\{|Hist #" | head -30
+adb exec-out screencap -p > out/host-back2.png
+
 focus=$(adb shell dumpsys window | grep -iE 'mCurrentFocus|mFocusedApp' | head -2)
 echo "focus: $focus"
 
