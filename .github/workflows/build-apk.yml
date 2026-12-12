@@ -112,6 +112,7 @@ jobs:
           # Commit a stable debug key so new builds install over the old ones.
           cp native/debug.keystore android/app/debug.keystore
           python3 native/patch_manifest.py
+          python3 native/patch_activity.py
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
