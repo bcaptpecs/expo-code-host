@@ -76,6 +76,14 @@ dump_ui
 tap_node "Connect" || true
 sleep 10
 
+# After the bundle loads, the dev menu shows its first-run onboarding sheet.
+dump_ui
+for _ in 1 2 3; do
+  tap_node "Continue" || tap_node "Close" || tap_node "Done" || break
+  sleep 1
+  dump_ui
+done
+
 adb exec-out screencap -p > out/host-screenshot.png
 
 focus=$(adb shell dumpsys window | grep -iE 'mCurrentFocus|mFocusedApp' | head -2)
