@@ -1,17 +1,17 @@
 package com.expocode.host
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactDelegate
 import com.facebook.react.modules.core.DefaultHardwareBackBtnHandler
 
 /**
  * PoC: the React Native preview surface inside the Expo host. It reuses the host's
- * Expo-configured ReactHost. The next step is to point it at the generated app's bundle
- * (Metro / expo-updates) instead of the host's own `main` bundle.
+ * Expo-configured ReactHost. Expo modules require the foreground Activity to be an
+ * AppCompatActivity, hence the AppCompat base class and `@style/AppTheme`.
  */
-class PreviewActivity : ComponentActivity(), DefaultHardwareBackBtnHandler {
+class PreviewActivity : AppCompatActivity(), DefaultHardwareBackBtnHandler {
     private var delegate: ReactDelegate? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
