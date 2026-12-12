@@ -107,8 +107,8 @@ adb exec-out screencap -p > out/host-screenshot.png
 echo "--- tasks after load ---"
 dump_tasks
 
-# Exercise the back stack: the preview lives in its own task, so back must reveal
-# the chat task instead of falling through to the launcher.
+# Exercise the back stack: preview, URL page and chat share one task, so back
+# must step preview -> URL page -> chat instead of falling through to home.
 adb shell input keyevent 4
 sleep 3
 echo "--- after back 1 ---"
