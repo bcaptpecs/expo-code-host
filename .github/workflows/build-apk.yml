@@ -136,6 +136,25 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # Phones only need arm64; dropping x86_64 roughly halves the download.
+      - name: Build arm64-only APK for phones
+        working-directory: android
+        run: |
+          ./gradlew :app:assembleDebug -PreactNativeArchitectures=arm64-v8a --stacktrace
+
+      - name: Collect arm64 APK
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/ExpoCodeHost-arm64.apk
+          ls -lh out/ExpoCodeHost-arm64.apk
+
+      - name: Upload arm64 APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ExpoCodeHost-arm64-apk
+          path: out/ExpoCodeHost-arm64.apk
+          if-no-files-found: error
+          retention-days: 14
+
       # Publish to a stable release so the phone can install with one tap.
       - name: Publish installable APK to the release
         env:
@@ -145,6 +164,7 @@ jobs:
             || gh release create host-proof -R "$GITHUB_REPOSITORY" \
                  --title "Host proof" --notes "Latest installable build"
           gh release upload host-proof out/ExpoCodeHost.apk -R "$GITHUB_REPOSITORY" --clobber
+          gh release upload host-proof out/ExpoCodeHost-arm64.apk -R "$GITHUB_REPOSITORY" --clobber
           echo "https://github.com/$GITHUB_REPOSITORY/releases/download/host-proof/ExpoCodeHost.apk"
 
   # Split from the build so a flaky/removed runner only costs this job: the APK
